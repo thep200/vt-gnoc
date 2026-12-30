@@ -1,0 +1,28 @@
+app:
+  name: "auth-svc"
+
+grpc:
+  reflectable: true
+
+redis:
+  username: "default"
+  pool_size: 200
+  min_idle_conns: 50
+  max_retries: 3
+  dial_timeout: 5
+  read_timeout: 3
+  write_timeout: 3
+  pool_timeout: 4
+
+ldap:
+  timeout_seconds: 5
+  user_filter: "(&(objectClass=inetOrgPerson)(uid=%s))"
+
+jwt:
+
+database:
+  auth_svc:
+    max_idle_time: 300
+    max_open_conns: 30
+    max_idle_conns: 10
+    max_conn_lifetime: 3600

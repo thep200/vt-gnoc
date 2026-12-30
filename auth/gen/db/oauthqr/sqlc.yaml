@@ -1,0 +1,63 @@
+version: "2"
+sql:
+  - schema: "schema.sql"
+    queries:
+      - "query_users.sql"
+      - "query_departments.sql"
+      - "query_roles.sql"
+      - "query_permissions.sql"
+      - "query_oauth2_tokens.sql"
+      - "query_user_mfas.sql"
+    engine: "postgresql"
+    gen:
+      go:
+        package: "oauthqr"
+        out: "./"
+        sql_package: "pgx/v5"
+        emit_interface: true
+        emit_json_tags: true
+        overrides:
+          - db_type: "uuid"
+            go_type: "string"
+          - db_type: "uuid"
+            nullable: true
+            go_type:
+              type: "string"
+              pointer: true
+          - db_type: "pg_catalog.timestamptz"
+            go_type:
+              import: "time"
+              type: "Time"
+          - db_type: "pg_catalog.timestamptz"
+            nullable: true
+            go_type:
+              import: "time"
+              type: "Time"
+              pointer: true
+          - db_type: "pg_catalog.varchar"
+            nullable: true
+            go_type:
+              type: "string"
+              pointer: true
+          - db_type: "text"
+            nullable: true
+            go_type:
+              type: "string"
+              pointer: true
+          - db_type: "inet"
+            nullable: true
+            go_type:
+              type: "string"
+              pointer: true
+          - db_type: "inet"
+            go_type: "string"
+          - db_type: "pg_catalog.bool"
+            nullable: true
+            go_type:
+              type: "bool"
+              pointer: true
+          - db_type: "pg_catalog.int2"
+            nullable: true
+            go_type:
+              type: "int16"
+              pointer: true

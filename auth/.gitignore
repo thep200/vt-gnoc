@@ -1,0 +1,30 @@
+# Vendor
+vendor/
+
+# IDE and editor files configuation
+.vscode
+.idea/
+.zed/
+.claude
+.DS_Store
+
+# Build and debug output files
+__debug_*
+debug.test*
+go.go
+main
+coverage.out
+go.work
+go.work.sum
+
+# Secret and config files
+.env
+config/yaml/*.yaml
+!config/yaml/*default*.yaml
+config/keys/
+
+# Devops files
+.mise.toml
+.mise.*.toml
+.playwright-mcp
+bin/

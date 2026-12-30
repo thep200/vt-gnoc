@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>AutoAction Admin</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <section id="login-screen" class="login" hidden>
+    <form id="login-form" autocomplete="on" novalidate>
+      <fieldset>
+        <legend>AutoAction Admin</legend>
+        <p>Chỉ tài khoản <strong>super_admin</strong> được đăng nhập.</p>
+        <label class="field">
+          <span>Username</span>
+          <input id="login-username" name="username" type="text" autocomplete="username" required autofocus>
+        </label>
+        <label class="field">
+          <span>Mật khẩu</span>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <p id="login-error" class="form-error" role="alert" hidden></p>
+        <button id="login-submit" type="submit">Sign in</button>
+      </fieldset>
+    </form>
+  </section>
+
+  <section id="app-screen" hidden>
+    <header class="topbar">
+      <strong>AutoAction Admin</strong>
+      <nav class="tabs" aria-label="Quản trị">
+        <a href="#users" data-route="users">Users</a>
+        <a href="#roles" data-route="roles">Roles</a>
+        <a href="#permissions" data-route="permissions">Permissions</a>
+        <a href="#departments" data-route="departments">Departments</a>
+        <a href="#tokens" data-route="tokens">Tokens</a>
+      </nav>
+      <div class="account">
+        <span id="current-user"></span>
+        <button id="logout-button" type="button">Sign out</button>
+      </div>
+    </header>
+    <main id="view" class="view" tabindex="-1"></main>
+  </section>
+
+  <dialog id="dialog"></dialog>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+</body>
+</html>
