@@ -1,0 +1,17 @@
+version: "2"
+sql:
+  - schema: ["../../migration/000001_init.up.sql", "../../migration/000002_delegations.up.sql", "../../migration/000003_step_deadlines.up.sql"]
+    queries: ["query_org.sql", "query_catalog.sql", "query_requests.sql", "query_delegations.sql", "query_messaging.sql", "query_reports.sql"]
+    engine: "postgresql"
+    gen:
+      go:
+        package: "db"
+        out: "./"
+        sql_package: "pgx/v5"
+        emit_pointers_for_null_types: true
+        overrides:
+          - {db_type: "uuid", go_type: "string"}
+          - {db_type: "uuid", nullable: true, go_type: {type: "string", pointer: true}}
+          - {db_type: "timestamptz", go_type: "time.Time"}
+          - {db_type: "timestamptz", nullable: true, go_type: {import: "time", type: "Time", pointer: true}}
+          - {db_type: "jsonb", go_type: {import: "encoding/json", type: "RawMessage"}}

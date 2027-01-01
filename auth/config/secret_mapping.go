@@ -30,6 +30,10 @@ var secretsMap = map[string]string{
 	"ldap.base_dn":       "LDAP_BASE_DN",
 	"ldap.user_filter":   "LDAP_USER_FILTER",
 
+	"ldap.username_attribute":        "LDAP_USERNAME_ATTRIBUTE",
+	"ldap.org_sync.interval_seconds": "LDAP_SYNC_INTERVAL",
+	"ldap.org_sync.unit_filter":      "LDAP_UNIT_FILTER",
+
 	// JWT
 	"jwt.public_key":          "PUBLIC_KEY_B64",
 	"jwt.private_key":         "PRIVATE_KEY_B64",

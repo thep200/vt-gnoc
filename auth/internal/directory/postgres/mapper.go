@@ -97,6 +97,7 @@ func toUser(u oauthqr.User) directory.User {
 		FullName:       strVal(u.FullName),
 		Password:       u.Password,
 		Status:         u.Status,
+		Source:         u.Source,
 		MustChangePass: u.MustChangePass != nil && *u.MustChangePass,
 		CreatedAt:      timeVal(u.CreatedAt),
 		UpdatedAt:      timeVal(u.UpdatedAt),
@@ -127,6 +128,10 @@ func toDepartment(d oauthqr.Department) directory.Department {
 		ID:          d.ID,
 		Name:        d.Name,
 		Description: strVal(d.Description),
+		ParentID:    strVal(d.ParentID),
+		UnitType:    d.UnitType,
+		Source:      d.Source,
+		IsActive:    d.IsActive,
 		CreatedAt:   d.CreatedAt.Time,
 	}
 }

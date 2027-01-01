@@ -23,6 +23,16 @@ type ListParams struct {
 	Query  string
 }
 
+// Account sources.
+const (
+	UserSourceLocal = "local"
+	UserSourceLDAP  = "ldap"
+)
+
+// DefaultPassword was given to every account auto-provisioned from LDAP by older
+// releases. It is public knowledge, so it is never accepted as a local credential.
+const DefaultPassword = "VTidc@!2026"
+
 type User struct {
 	ID             string      `json:"id"`
 	Email          string      `json:"email"`
@@ -30,6 +40,7 @@ type User struct {
 	FullName       string      `json:"full_name"`
 	Password       string      `json:"password,omitempty"`
 	Status         string      `json:"status"`
+	Source         string      `json:"source"`
 	MustChangePass bool        `json:"must_change_pass"`
 	Department     *Department `json:"department,omitempty"`
 	Roles          []Role      `json:"roles,omitempty"`
@@ -44,6 +55,7 @@ type CreateUserParams struct {
 	FullName       string
 	Password       string
 	Status         string
+	Source         string
 	MustChangePass bool
 	DepartmentID   string
 	RoleIDs        []string
@@ -69,6 +81,8 @@ type UserStore interface {
 
 	ListPermissionCodes(ctx context.Context, userID string) ([]string, error)
 	Invalidate(ctx context.Context, userIDs ...string)
+	// MarkAsLDAP hands an account over to LDAP and replaces its password hash.
+	MarkAsLDAP(ctx context.Context, id, passwordHash string) error
 }
 
 // Department represents a department entity in the system.
@@ -76,6 +90,10 @@ type Department struct {
 	ID          string    `json:"id"`
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
+	ParentID    string    `json:"parent_id"`
+	UnitType    string    `json:"unit_type"`
+	Source      string    `json:"source"`
+	IsActive    bool      `json:"is_active"`
 	CreatedAt   time.Time `json:"created_at"`
 }
 type UpdateDepartmentParams struct {

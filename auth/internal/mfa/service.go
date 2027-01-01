@@ -1,6 +1,7 @@
 package mfa
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -49,7 +50,7 @@ func (s *Service) SetupMFA(ctx context.Context, userID string) (*SetupOutput, er
 	// Setup MFA using the provider
 	inp := SetupInput{
 		UserID:     userID,
-		Identifier: user.Email,
+		Identifier: cmp.Or(user.Email, user.Username),
 	}
 	out, err := s.provider.Setup(ctx, inp)
 	if err != nil {
@@ -72,6 +73,23 @@ func (s *Service) SetupMFA(ctx context.Context, userID string) (*SetupOutput, er
 	}
 
 	return out, nil
+}
+
+// RestartSetup replaces a setup that was never activated with a new secret.
+func (s *Service) RestartSetup(ctx context.Context, userID string) (*SetupOutput, error) {
+	record, err := s.mfastore.GetByUserID(ctx, userID)
+	switch {
+	case errors.Is(err, directory.ErrNotFound):
+	case err != nil:
+		return nil, err
+	case record.Enabled:
+		return nil, ErrMFAAlreadyEnabled
+	default:
+		if err := s.mfastore.Delete(ctx, userID); err != nil {
+			return nil, err
+		}
+	}
+	return s.SetupMFA(ctx, userID)
 }
 
 func (s *Service) ChallengeMFA(ctx context.Context, userID string) error {

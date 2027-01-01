@@ -6,9 +6,10 @@ INSERT INTO users (
     full_name,
     password,
     status,
-    must_change_pass
+    must_change_pass,
+    source
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7
+    $1, $2, $3, $4, $5, $6, $7, $8
 );
 
 -- name: GetUserByID :one
@@ -47,6 +48,7 @@ SET
     email      = COALESCE(sqlc.narg('email'), email),
     full_name  = COALESCE(sqlc.narg('full_name'), full_name),
     status     = COALESCE(sqlc.narg('status'), status),
+    disabled_by_sync = disabled_by_sync AND sqlc.narg('status')::text IS NULL,
     updated_at = CURRENT_TIMESTAMP
 WHERE id = sqlc.arg('id');
 
@@ -55,6 +57,15 @@ UPDATE users
 SET
     password         = $2,
     must_change_pass = $3,
+    updated_at       = CURRENT_TIMESTAMP
+WHERE id = $1;
+
+-- name: MarkUserAsLDAP :execrows
+UPDATE users
+SET
+    source           = 'ldap',
+    password         = $2,
+    must_change_pass = FALSE,
     updated_at       = CURRENT_TIMESTAMP
 WHERE id = $1;
 
@@ -67,7 +78,7 @@ SELECT d.*
 FROM user_departments ud
 JOIN departments d ON d.id = ud.department_id
 WHERE ud.user_id = $1
-ORDER BY d.id
+ORDER BY ud.is_primary DESC, d.id
 LIMIT 1;
 
 -- name: InsertUserDepartment :exec

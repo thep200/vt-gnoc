@@ -55,7 +55,7 @@ func (l *LDAPAuthenticator) dial() (*ldap.Conn, error) {
 		return nil, err
 	}
 
-	conn.SetTimeout(time.Duration(l.config.LDAP.TimeoutSeconds))
+	conn.SetTimeout(time.Duration(l.config.LDAP.TimeoutSeconds) * time.Second)
 	if l.config.LDAP.StartTLS {
 		if err := conn.StartTLS(tlsconfig); err != nil {
 			conn.Close()
@@ -138,7 +138,7 @@ func (l *LDAPAuthenticator) Authenticate(ctx context.Context, username, password
 		l.config.LDAP.TimeoutSeconds,
 		false,
 		filter,
-		[]string{"dn", "mail", "cn", "department", "displayName"},
+		[]string{"dn", "mail", "cn", "displayName", l.config.LDAP.UsernameAttribute},
 		nil,
 	)
 	sr, err := conn.Search(searchReq)
@@ -163,22 +163,18 @@ func (l *LDAPAuthenticator) Authenticate(ctx context.Context, username, password
 		return nil, err
 	}
 
-	// Check if the user exists in the local database
-	var user *directory.User
-	user, err = l.userService.GetUserByUsername(ctx, username)
+	// LDAP matches case-insensitively, so what was typed is not a stable identity.
+	if canonical := entry.GetAttributeValue(l.config.LDAP.UsernameAttribute); canonical != "" {
+		username = canonical
+	}
+
+	user, err := l.userService.ResolveLDAPUser(ctx, directory.LDAPProfile{
+		Email:    entry.GetAttributeValue("mail"),
+		Username: username,
+		FullName: directory.FirstNonEmpty(entry.GetAttributeValue("displayName"), entry.GetAttributeValue("cn")),
+	})
 	if err != nil {
-		inp := directory.CreateUserInput{
-			Email:          entry.GetAttributeValue("mail"),
-			Username:       username,
-			FullName:       entry.GetAttributeValue("displayName"),
-			Password:       DefaultPassword,
-			Status:         directory.UserStatusActive,
-			MustChangePass: true,
-		}
-		user, err = l.userService.CreateUser(ctx, inp)
-		if err != nil {
-			return nil, err
-		}
+		return nil, err
 	}
 
 	return &Identity{

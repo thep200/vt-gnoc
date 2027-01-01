@@ -5,10 +5,6 @@ import (
 	"errors"
 )
 
-const (
-	DefaultPassword = "VTidc@!2026"
-)
-
 var (
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	ErrUserInactive       = errors.New("user is inactive")
@@ -19,6 +15,9 @@ type Identity struct {
 	ID       string
 	Username string
 	Email    string
+
+	// MustChangePassword blocks token issuance until the password is replaced.
+	MustChangePassword bool
 }
 
 type Authenticator interface {

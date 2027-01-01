@@ -22,6 +22,9 @@ const (
 	AuthService_VerifyToken_FullMethodName     = "/authsvcpb.AuthService/VerifyToken"
 	AuthService_RefreshToken_FullMethodName    = "/authsvcpb.AuthService/RefreshToken"
 	AuthService_CheckPermission_FullMethodName = "/authsvcpb.AuthService/CheckPermission"
+	AuthService_GetOrgSnapshot_FullMethodName  = "/authsvcpb.AuthService/GetOrgSnapshot"
+	AuthService_SyncOrg_FullMethodName         = "/authsvcpb.AuthService/SyncOrg"
+	AuthService_SetUnitHead_FullMethodName     = "/authsvcpb.AuthService/SetUnitHead"
 )
 
 // AuthServiceClient is the client API for AuthService service.
@@ -31,6 +34,10 @@ type AuthServiceClient interface {
 	VerifyToken(ctx context.Context, in *VerifyTokenRequest, opts ...grpc.CallOption) (*VerifyTokenResponse, error)
 	RefreshToken(ctx context.Context, in *RefreshTokenRequest, opts ...grpc.CallOption) (*RefreshTokenResponse, error)
 	CheckPermission(ctx context.Context, in *CheckPermissionRequest, opts ...grpc.CallOption) (*CheckPermissionResponse, error)
+	GetOrgSnapshot(ctx context.Context, in *GetOrgSnapshotRequest, opts ...grpc.CallOption) (*GetOrgSnapshotResponse, error)
+	// Reads LDAP now instead of waiting for the next scheduled run.
+	SyncOrg(ctx context.Context, in *SyncOrgRequest, opts ...grpc.CallOption) (*SyncOrgResponse, error)
+	SetUnitHead(ctx context.Context, in *SetUnitHeadRequest, opts ...grpc.CallOption) (*SetUnitHeadResponse, error)
 }
 
 type authServiceClient struct {
@@ -71,6 +78,36 @@ func (c *authServiceClient) CheckPermission(ctx context.Context, in *CheckPermis
 	return out, nil
 }
 
+func (c *authServiceClient) GetOrgSnapshot(ctx context.Context, in *GetOrgSnapshotRequest, opts ...grpc.CallOption) (*GetOrgSnapshotResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetOrgSnapshotResponse)
+	err := c.cc.Invoke(ctx, AuthService_GetOrgSnapshot_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) SyncOrg(ctx context.Context, in *SyncOrgRequest, opts ...grpc.CallOption) (*SyncOrgResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SyncOrgResponse)
+	err := c.cc.Invoke(ctx, AuthService_SyncOrg_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) SetUnitHead(ctx context.Context, in *SetUnitHeadRequest, opts ...grpc.CallOption) (*SetUnitHeadResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetUnitHeadResponse)
+	err := c.cc.Invoke(ctx, AuthService_SetUnitHead_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthServiceServer is the server API for AuthService service.
 // All implementations must embed UnimplementedAuthServiceServer
 // for forward compatibility.
@@ -78,6 +115,10 @@ type AuthServiceServer interface {
 	VerifyToken(context.Context, *VerifyTokenRequest) (*VerifyTokenResponse, error)
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
 	CheckPermission(context.Context, *CheckPermissionRequest) (*CheckPermissionResponse, error)
+	GetOrgSnapshot(context.Context, *GetOrgSnapshotRequest) (*GetOrgSnapshotResponse, error)
+	// Reads LDAP now instead of waiting for the next scheduled run.
+	SyncOrg(context.Context, *SyncOrgRequest) (*SyncOrgResponse, error)
+	SetUnitHead(context.Context, *SetUnitHeadRequest) (*SetUnitHeadResponse, error)
 	mustEmbedUnimplementedAuthServiceServer()
 }
 
@@ -96,6 +137,15 @@ func (UnimplementedAuthServiceServer) RefreshToken(context.Context, *RefreshToke
 }
 func (UnimplementedAuthServiceServer) CheckPermission(context.Context, *CheckPermissionRequest) (*CheckPermissionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CheckPermission not implemented")
+}
+func (UnimplementedAuthServiceServer) GetOrgSnapshot(context.Context, *GetOrgSnapshotRequest) (*GetOrgSnapshotResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetOrgSnapshot not implemented")
+}
+func (UnimplementedAuthServiceServer) SyncOrg(context.Context, *SyncOrgRequest) (*SyncOrgResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SyncOrg not implemented")
+}
+func (UnimplementedAuthServiceServer) SetUnitHead(context.Context, *SetUnitHeadRequest) (*SetUnitHeadResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetUnitHead not implemented")
 }
 func (UnimplementedAuthServiceServer) mustEmbedUnimplementedAuthServiceServer() {}
 func (UnimplementedAuthServiceServer) testEmbeddedByValue()                     {}
@@ -172,6 +222,60 @@ func _AuthService_CheckPermission_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthService_GetOrgSnapshot_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOrgSnapshotRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).GetOrgSnapshot(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_GetOrgSnapshot_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).GetOrgSnapshot(ctx, req.(*GetOrgSnapshotRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_SyncOrg_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SyncOrgRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).SyncOrg(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_SyncOrg_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).SyncOrg(ctx, req.(*SyncOrgRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_SetUnitHead_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetUnitHeadRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).SetUnitHead(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_SetUnitHead_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).SetUnitHead(ctx, req.(*SetUnitHeadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AuthService_ServiceDesc is the grpc.ServiceDesc for AuthService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -190,6 +294,18 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CheckPermission",
 			Handler:    _AuthService_CheckPermission_Handler,
+		},
+		{
+			MethodName: "GetOrgSnapshot",
+			Handler:    _AuthService_GetOrgSnapshot_Handler,
+		},
+		{
+			MethodName: "SyncOrg",
+			Handler:    _AuthService_SyncOrg_Handler,
+		},
+		{
+			MethodName: "SetUnitHead",
+			Handler:    _AuthService_SetUnitHead_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

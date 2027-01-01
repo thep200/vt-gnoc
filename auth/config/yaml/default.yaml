@@ -17,6 +17,16 @@ redis:
 ldap:
   timeout_seconds: 5
   user_filter: "(&(objectClass=inetOrgPerson)(uid=%s))"
+  username_attribute: "uid"
+  # Assumed layout, to be confirmed against the real directory: one OU per unit.
+  org_sync:
+    interval_seconds: 3600
+    unit_filter: "(objectClass=organizationalUnit)"
+    id_attribute: "entryUUID"
+    title_attribute: "title"
+    leader_unit_prefixes: ["Ban Tổng Giám đốc", "Ban Giám đốc", "BGĐ", "Lãnh đạo"]
+    head_title_prefixes: ["Tổng Giám đốc", "Giám đốc", "Trưởng", "Chánh"]
+    max_drop_percent: 20
 
 jwt:
 

@@ -21,6 +21,8 @@ var (
 	ErrInvalidInput      = errors.New("rbac: invalid input")
 	ErrInvalidCredential = errors.New("rbac: invalid credential")
 	ErrUserInactive      = errors.New("rbac: user is inactive")
+
+	ErrUsernameOwnedLocally = errors.New("rbac: username belongs to a local account")
 )
 
 type Page[T any] struct {
@@ -42,6 +44,7 @@ type Service struct {
 func NewService(
 	logger log.Logger,
 	idgen app.IDGenerator,
+	users UserStore,
 	roles RoleStore,
 	permissions PermissionStore,
 	departments DepartmentStore,
@@ -49,6 +52,7 @@ func NewService(
 	return &Service{
 		logger:      logger,
 		idgen:       idgen,
+		users:       users,
 		roles:       roles,
 		permissions: permissions,
 		departments: departments,
@@ -67,6 +71,9 @@ func validateStatus(status string) error {
 func hashPassword(password string) (string, error) {
 	if len(password) < minPasswordLength {
 		return "", fmt.Errorf("%w: password must be at least %d characters", ErrInvalidInput, minPasswordLength)
+	}
+	if password == DefaultPassword {
+		return "", fmt.Errorf("%w: password is the retired default password", ErrInvalidInput)
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {

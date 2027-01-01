@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"errors"
 	"strings"
 
@@ -16,7 +17,13 @@ const bearerPrefix = "bearer "
 
 var errMissingBearer = errors.New("missing bearer token")
 
+// PasswordChanger replaces a password that must be changed before login.
+type PasswordChanger interface {
+	ChangeExpiredPassword(ctx context.Context, username, oldPassword, newPassword string) error
+}
+
 type AuthHandler struct {
+	passwords    PasswordChanger
 	logger       log.Logger
 	authoritySvc *authority.Service
 	mfaSvc       *mfa.Service
@@ -30,12 +37,14 @@ func NewAuthHandler(
 	authorityService *authority.Service,
 	mfasvc *mfa.Service,
 	responder *app.FbResponder,
+	passwords PasswordChanger,
 ) *AuthHandler {
 	return &AuthHandler{
 		logger:       logger,
 		authoritySvc: authorityService,
 		responder:    responder,
 		mfaSvc:       mfasvc,
+		passwords:    passwords,
 	}
 }
 
@@ -43,6 +52,7 @@ func (r *AuthHandler) Handle(c fiber.Router) {
 	g := c.Group("/api/v1/auth")
 
 	g.Post("/login", r.login)
+	g.Post("/password", r.changePassword)
 	g.Post("/refresh", r.EnsureRefreshTokenMdw, r.refresh)
 	g.Post("/logout", r.AuthMdw, r.logout)
 	g.Get("/verify", r.verify)
@@ -121,6 +131,26 @@ func (r *AuthHandler) login(c fiber.Ctx) error {
 	return r.responder.Success(c, grant)
 }
 
+type changePasswordBody struct {
+	Username    string `json:"username"`
+	OldPassword string `json:"old_password"`
+	NewPassword string `json:"new_password"`
+}
+
+func (r *AuthHandler) changePassword(c fiber.Ctx) error {
+	var req changePasswordBody
+	if err := c.Bind().JSON(&req); err != nil {
+		return r.responder.Bad(c, err)
+	}
+	if strings.TrimSpace(req.Username) == "" || req.OldPassword == "" || req.NewPassword == "" {
+		return r.responder.Bad(c, errors.New("username, old_password and new_password are required"))
+	}
+	if err := r.passwords.ChangeExpiredPassword(c.Context(), req.Username, req.OldPassword, req.NewPassword); err != nil {
+		return r.responder.Bad(c, err)
+	}
+	return r.responder.Success(c, nil)
+}
+
 func (r *AuthHandler) me(c fiber.Ctx) error {
 	accessToken, err := bearerToken(c)
 	if err != nil {
@@ -138,7 +168,7 @@ func (r *AuthHandler) refresh(c fiber.Ctx) error {
 	// Get refresh token id
 	reftkID := currentRefreshTokenID(c)
 
-	grant, err := r.authoritySvc.Refresh(c.Context(), reftkID)
+	grant, err := r.authoritySvc.Refresh(c.Context(), currentUserID(c), reftkID)
 	if err != nil {
 		return r.responder.Bad(c, err)
 	}

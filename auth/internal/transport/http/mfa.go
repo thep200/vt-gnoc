@@ -117,6 +117,10 @@ func (m *MFAHandler) VerifyMFA(c fiber.Ctx) error {
 	// UserID from context
 	userID := currentUserID(c)
 
+	if err := m.authsvc.EnsureCanReceiveTokens(c.Context(), userID); err != nil {
+		return m.responder.Bad(c, err)
+	}
+
 	// Verify MFA code
 	ok, err := m.mfasvc.VerifyMFACode(c.Context(), userID, req.Code)
 	if err != nil {

@@ -8,20 +8,52 @@ CREATE TABLE IF NOT EXISTS users (
     status           VARCHAR(20) NOT NULL,
     must_change_pass BOOLEAN DEFAULT TRUE,
     created_at       TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at       TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    updated_at       TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    source           VARCHAR(20) NOT NULL DEFAULT 'local',
+    disabled_by_sync BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE TABLE IF NOT EXISTS departments (
     id                    VARCHAR(100) PRIMARY KEY,
-    name                  VARCHAR(100) NOT NULL UNIQUE,
+    name                  VARCHAR(255) NOT NULL,
     description           TEXT,
-    created_at            TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    parent_id             VARCHAR(100) REFERENCES departments (id),
+    unit_type             VARCHAR(20) NOT NULL DEFAULT 'DEPARTMENT',
+    external_id           VARCHAR(512) UNIQUE,
+    source                VARCHAR(20) NOT NULL DEFAULT 'local',
+    is_active             BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 CREATE TABLE IF NOT EXISTS user_departments (
     user_id               VARCHAR(100) NOT NULL,
     department_id         VARCHAR(100) NOT NULL,
+    is_primary            BOOLEAN NOT NULL DEFAULT TRUE,
+    position_title        VARCHAR(255) NOT NULL DEFAULT '',
     PRIMARY KEY (user_id, department_id)
+);
+
+CREATE TABLE IF NOT EXISTS department_managers (
+    id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    department_id         VARCHAR(100) NOT NULL,
+    user_id               VARCHAR(50) NOT NULL,
+    source                VARCHAR(20) NOT NULL,
+    assigned_by           VARCHAR(50),
+    valid_from            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    valid_to              TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS directory_sync_runs (
+    id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    started_at            TIMESTAMPTZ NOT NULL,
+    finished_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    status                VARCHAR(20) NOT NULL,
+    units                 INT NOT NULL DEFAULT 0,
+    users                 INT NOT NULL DEFAULT 0,
+    units_deactivated     INT NOT NULL DEFAULT 0,
+    users_deactivated     INT NOT NULL DEFAULT 0,
+    units_without_head    INT NOT NULL DEFAULT 0,
+    error                 TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS roles (

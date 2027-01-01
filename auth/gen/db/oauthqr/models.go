@@ -15,6 +15,34 @@ type Department struct {
 	Name        string             `json:"name"`
 	Description *string            `json:"description"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	ParentID    *string            `json:"parent_id"`
+	UnitType    string             `json:"unit_type"`
+	ExternalID  *string            `json:"external_id"`
+	Source      string             `json:"source"`
+	IsActive    bool               `json:"is_active"`
+}
+
+type DepartmentManager struct {
+	ID           string             `json:"id"`
+	DepartmentID string             `json:"department_id"`
+	UserID       string             `json:"user_id"`
+	Source       string             `json:"source"`
+	AssignedBy   *string            `json:"assigned_by"`
+	ValidFrom    pgtype.Timestamptz `json:"valid_from"`
+	ValidTo      pgtype.Timestamptz `json:"valid_to"`
+}
+
+type DirectorySyncRun struct {
+	ID               string             `json:"id"`
+	StartedAt        pgtype.Timestamptz `json:"started_at"`
+	FinishedAt       pgtype.Timestamptz `json:"finished_at"`
+	Status           string             `json:"status"`
+	Units            int32              `json:"units"`
+	Users            int32              `json:"users"`
+	UnitsDeactivated int32              `json:"units_deactivated"`
+	UsersDeactivated int32              `json:"users_deactivated"`
+	UnitsWithoutHead int32              `json:"units_without_head"`
+	Error            string             `json:"error"`
 }
 
 type Oauth2Token struct {
@@ -62,11 +90,15 @@ type User struct {
 	MustChangePass *bool      `json:"must_change_pass"`
 	CreatedAt      *time.Time `json:"created_at"`
 	UpdatedAt      *time.Time `json:"updated_at"`
+	Source         string     `json:"source"`
+	DisabledBySync bool       `json:"disabled_by_sync"`
 }
 
 type UserDepartment struct {
-	UserID       string `json:"user_id"`
-	DepartmentID string `json:"department_id"`
+	UserID        string `json:"user_id"`
+	DepartmentID  string `json:"department_id"`
+	IsPrimary     bool   `json:"is_primary"`
+	PositionTitle string `json:"position_title"`
 }
 
 type UserMfa struct {

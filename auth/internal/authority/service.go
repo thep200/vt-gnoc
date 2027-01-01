@@ -15,7 +15,15 @@ import (
 	"auth-svc/pkg/log"
 )
 
-var ErrForbidden = errors.New("forbidden")
+var (
+	ErrForbidden              = errors.New("forbidden")
+	ErrPasswordChangeRequired = errors.New("password change required")
+)
+
+// AccountReader reads the current state of an account.
+type AccountReader interface {
+	GetByID(ctx context.Context, id string) (*directory.User, error)
+}
 
 type Service struct {
 	tkmanager      *token.Manager
@@ -25,6 +33,7 @@ type Service struct {
 	logger         log.Logger
 	idgen          app.IDGenerator
 	config         *config.Config
+	accounts       AccountReader
 }
 
 func NewService(
@@ -34,6 +43,7 @@ func NewService(
 	mfaservice *mfa.Service,
 	idgen app.IDGenerator,
 	config *config.Config,
+	accounts AccountReader,
 	authenticators ...authn.Authenticator,
 ) *Service {
 	return &Service{
@@ -44,6 +54,7 @@ func NewService(
 		logger:         logger,
 		idgen:          idgen,
 		config:         config,
+		accounts:       accounts,
 	}
 }
 
@@ -78,34 +89,32 @@ func (s *Service) Login(ctx context.Context, p LoginPayload) (*token.Grant, erro
 		return nil, err
 	}
 
+	if user.MustChangePassword {
+		return &token.Grant{PasswordChangeRequired: true}, nil
+	}
+
 	// Check if MFA is enabled for the user then generate a challenge token if it is enabled
 	mfaRecord, err := s.mfaservice.GetMFARecordByUserID(ctx, user.ID)
-	if errors.Is(err, directory.ErrNotFound) || mfaRecord == nil {
-		out, err := s.mfaservice.SetupMFA(ctx, user.ID)
-		if err != nil {
-			return nil, err
-		}
-		grant, err := s.generateChallengeGrant(ctx, user.ID, p.GetClientID())
-		if err != nil {
-			return nil, err
-		}
-		grant.MFARequiredActivate = true
-		grant.MFAOtpauthURL = out.CodeURI
-		return grant, nil
+	if err != nil && !errors.Is(err, directory.ErrNotFound) {
+		return nil, err
 	}
+	if mfaRecord != nil && mfaRecord.Enabled {
+		return s.generateChallengeGrant(ctx, user.ID, p.GetClientID())
+	}
+
+	// Not activated yet: hand out a fresh secret on every login, so a QR code seen
+	// during an abandoned setup is worthless afterwards.
+	out, err := s.mfaservice.RestartSetup(ctx, user.ID)
 	if err != nil {
 		return nil, err
 	}
-	if !mfaRecord.Enabled {
-		grant, err := s.generateChallengeGrant(ctx, user.ID, p.GetClientID())
-		if err != nil {
-			return nil, err
-		}
-		grant.MFARequiredActivate = true
-		return grant, nil
+	grant, err := s.generateChallengeGrant(ctx, user.ID, p.GetClientID())
+	if err != nil {
+		return nil, err
 	}
-
-	return s.generateChallengeGrant(ctx, user.ID, p.GetClientID())
+	grant.MFARequiredActivate = true
+	grant.MFAOtpauthURL = out.CodeURI
+	return grant, nil
 }
 
 func (s *Service) generateChallengeGrant(ctx context.Context, userID, clientID string) (*token.Grant, error) {
@@ -153,7 +162,27 @@ func (s *Service) AuthorizeRefreshTk(ctx context.Context, tk string) (*token.Cla
 	return claims, nil
 }
 
-func (s *Service) Refresh(ctx context.Context, tkID string) (*token.Grant, error) {
+// EnsureCanReceiveTokens must pass before an access token is issued outside Login:
+// a challenge or refresh token may predate a password reset or a deactivation.
+func (s *Service) EnsureCanReceiveTokens(ctx context.Context, userID string) error {
+	user, err := s.accounts.GetByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if user.Status != directory.UserStatusActive {
+		return directory.ErrUserInactive
+	}
+	if user.MustChangePass {
+		return ErrPasswordChangeRequired
+	}
+	return nil
+}
+
+func (s *Service) Refresh(ctx context.Context, userID, tkID string) (*token.Grant, error) {
+	if err := s.EnsureCanReceiveTokens(ctx, userID); err != nil {
+		return nil, err
+	}
+
 	grant, err := s.tkmanager.Refresh(ctx, tkID)
 	if err != nil {
 		return nil, err
@@ -168,7 +197,7 @@ func (s *Service) Allow(ctx context.Context, tk string, permission string) (bool
 		return false, err
 	}
 
-	if ok := s.authorizer.CheckPermission(ctx, claims.UserID, permission); !ok {
+	if ok := s.authorizer.CheckPermission(withSubject(ctx, claims.UserID), claims.UserID, permission); !ok {
 		return false, err
 	}
 
@@ -176,11 +205,20 @@ func (s *Service) Allow(ctx context.Context, tk string, permission string) (bool
 }
 
 func (s *Service) QuickAllow(ctx context.Context, userID string, permission string) (bool, error) {
-	if ok := s.authorizer.CheckPermission(ctx, userID, permission); !ok {
+	if ok := s.authorizer.CheckPermission(withSubject(ctx, userID), userID, permission); !ok {
 		return false, nil
 	}
 
 	return true, nil
+}
+
+// withSubject attaches the authorization context the policy matcher requires;
+// without it every non-super-admin and super-admin check alike is denied.
+func withSubject(ctx context.Context, userID string) context.Context {
+	return authz.WithAuthorizationContext(ctx, &authz.AuthorizationContext{
+		UserID: userID,
+		Hour:   time.Now().Hour(),
+	})
 }
 
 func (s *Service) Logout(ctx context.Context, accessToken string) error {

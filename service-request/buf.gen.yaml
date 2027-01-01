@@ -1,0 +1,16 @@
+# The contract belongs to auth; this service only generates its own client from it.
+version: v2
+inputs:
+  - directory: ../auth/proto
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: service-request/gen/proto
+plugins:
+  - local: protoc-gen-go
+    out: gen/proto
+    opt: paths=source_relative
+  - local: protoc-gen-go-grpc
+    out: gen/proto
+    opt: paths=source_relative

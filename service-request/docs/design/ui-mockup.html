@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GNOC · Yêu cầu dịch vụ · Bản thiết kế review</title>
+<style>
+:root{
+  --bg:#f5f6f8;--card:#fff;--line:#e3e6ea;--text:#1b1f24;--muted:#667085;
+  --brand:#c4122f;--brand-d:#9e0e26;--brand-soft:#fdecef;
+  --ok:#137a4b;--ok-soft:#e6f4ec;--warn:#a15c00;--warn-soft:#fff2df;
+  --info:#1b5fbf;--info-soft:#e8f0fc;--gray-soft:#eef0f3;
+  --r:10px;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:inherit;text-decoration:none}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 10px}h3{font-size:14px;margin:0}
+.muted{color:var(--muted)}.small{font-size:12px}
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+nav{background:#161a20;color:#c9ced6;padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+nav .logo{display:flex;align-items:center;gap:8px;color:#fff;font-weight:700;padding:4px 8px 12px}
+nav .logo i{width:26px;height:26px;border-radius:7px;background:var(--brand);display:grid;place-items:center;font-style:normal;font-size:13px}
+nav h4{margin:14px 8px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#7b8492}
+nav a{display:flex;justify-content:space-between;padding:6px 8px;border-radius:7px}
+nav a:hover{background:#222833}nav a.on{background:var(--brand);color:#fff}
+nav a b{font-size:11px;background:#2c333f;border-radius:9px;padding:0 7px;font-weight:600}
+main{padding:20px 24px 60px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.who{display:flex;align-items:center;gap:8px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--gray-soft);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:minmax(0,2fr) minmax(260px,1fr)}
+.g3{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer;display:inline-block}
+.btn:hover{border-color:#b9c0c9}
+.btn.p{background:var(--brand);border-color:var(--brand);color:#fff}.btn.p:hover{background:var(--brand-d)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.danger{color:var(--brand);border-color:#f3b8c1}
+.btn.sm{padding:3px 10px;font-size:12px}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;background:var(--gray-soft);color:#475467;white-space:nowrap}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.info{background:var(--info-soft);color:var(--info)}.tag.bad{background:var(--brand-soft);color:var(--brand)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+tbody tr:hover{background:#fafbfc}
+.scroll{overflow-x:auto}
+label{display:block;font-weight:600;font-size:13px;margin:0 0 4px}
+label em{color:var(--brand);font-style:normal}
+input,select,textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #cfd5dd;border-radius:8px;background:#fff;color:var(--text)}
+textarea{min-height:76px;resize:vertical}
+.f{margin-bottom:12px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 0 14px 30px}
+.tl li:before{content:attr(data-i);position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--gray-soft);color:var(--muted)}
+.tl li:after{content:"";position:absolute;left:9.5px;top:22px;bottom:2px;width:1px;background:var(--line)}
+.tl li:last-child:after{display:none}
+.tl li.done:before{background:var(--ok);color:#fff}
+.tl li.now:before{background:var(--warn);color:#fff}
+.tl li.bad:before{background:var(--brand);color:#fff}
+.stat{display:flex;flex-direction:column}.stat b{font-size:22px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px;flex-wrap:wrap}
+.tabs span{padding:6px 12px;cursor:default;border-bottom:2px solid transparent;color:var(--muted)}
+.tabs span.on{border-color:var(--brand);color:var(--text);font-weight:600}
+.alert{border-radius:8px;padding:10px 12px;margin-bottom:12px;background:var(--info-soft);color:#14467f}
+.alert.warn{background:var(--warn-soft);color:#7a4600}.alert.bad{background:var(--brand-soft);color:var(--brand-d)}
+.auth{min-height:calc(100vh - 80px);display:grid;place-items:center}
+.auth .card{width:min(400px,100%);padding:26px}
+.auth h1{margin-bottom:4px}
+.qr{width:168px;height:168px;margin:8px auto;border:8px solid #fff;outline:1px solid var(--line);
+  background:conic-gradient(#111 25%,#fff 0 50%,#111 0 75%,#fff 0) 0 0/24px 24px}
+.otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:6px 0 14px}
+.otp input{text-align:center;font-size:20px;padding:8px 0}
+.codes{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-family:ui-monospace,Menlo,monospace;margin:10px 0 14px}
+.codes span{background:var(--gray-soft);border-radius:6px;padding:6px;text-align:center}
+.notes{margin-top:22px;border:1px dashed #b9a15a;background:#fffbe9;border-radius:var(--r);padding:12px 16px;font-size:13px}
+.notes b{display:inline-block;margin-right:6px}
+.notes p{margin:4px 0}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:rgba(0,0,0,.05);padding:1px 4px;border-radius:4px}
+.fieldrow{display:grid;grid-template-columns:20px 1fr 150px 90px 60px;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+.tree{list-style:none;margin:0;padding-left:0}.tree ul{list-style:none;padding-left:20px;border-left:1px solid var(--line);margin-left:6px}
+.tree li>div{display:flex;justify-content:space-between;gap:8px;padding:5px 6px;border-radius:6px;flex-wrap:wrap}
+.tree li>div:hover{background:#fafbfc}
+@media(max-width:860px){
+  .shell{grid-template-columns:1fr}nav{position:static;height:auto}
+  .g2,.cols{grid-template-columns:1fr}.fieldrow{grid-template-columns:20px 1fr}
+  main{padding:14px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
+<script>
+const T=(t,c='')=>`<span class="tag ${c}">${t}</span>`;
+const ST={
+  draft:T('Nháp'),pending:T('Chờ duyệt','warn'),returned:T('Trả lại','bad'),rejected:T('Từ chối','bad'),
+  approved:T('Đã duyệt','ok'),progress:T('Đang xử lý','info'),resolved:T('Chờ xác nhận','info'),closed:T('Đã đóng','ok'),cancel:T('Đã huỷ')
+};
+const table=(h,rows)=>`<div class="scroll"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const head=(title,sub,actions='')=>`<div class="top"><div><h1>${title}</h1><div class="muted">${sub}</div></div><div class="row">${actions}<div class="who"><span class="av">NA</span><div class="small"><b>Nguyễn An</b><div class="muted">BU Cloud Storage</div></div></div></div></div>`;
+const step=(cls,i,title,sub)=>`<li class="${cls}" data-i="${i}"><b>${title}</b><div class="small muted">${sub}</div></li>`;
+const field=(label,ctrl,req)=>`<div class="f"><label>${label}${req?' <em>*</em>':''}</label>${ctrl}</div>`;
+const sel=(...o)=>`<select>${o.map(x=>`<option>${x}</option>`).join('')}</select>`;
+const inp=(v='',ph='',type='text')=>`<input type="${type}" value="${v}" placeholder="${ph}">`;
+const auth=(body)=>`<div class="auth"><div class="card">${body}</div></div>`;
+const otp=`<div class="otp">${'482913'.split('').map(d=>`<input value="${d}" maxlength="1" inputmode="numeric">`).join('')}</div>`;
+const full='style="width:100%;text-align:center"';
+
+const facts=`<dl class="cols" style="margin:0">
+${[['Loại dịch vụ','Cấp máy ảo'],['Đơn vị cung cấp','Phòng Vận hành khai thác'],['Cấu hình','8 vCPU · 16 GB · 200 GB SSD'],['Số lượng','12'],['Môi trường','Kiểm thử'],['Cần trước ngày','15/01/2027']]
+.map(([k,v])=>`<div class="f"><dt class="small muted">${k}</dt><dd style="margin:0"><b>${v}</b></dd></div>`).join('')}
+</dl><div class="small muted">Lý do</div><div>Dựng cụm kiểm thử tải cho dịch vụ lưu trữ đối tượng trước đợt mở bán.</div>`;
+
+const history=table(['Thời gian','Người','Hành động','Ý kiến'],[
+  ['31/12 09:02','Nguyễn An','Gửi yêu cầu','—'],
+  ['31/12 10:15','Trần Bình (Trưởng BU)',T('Duyệt','ok'),'Đúng kế hoạch quý'],
+  ['31/12 10:15','Hệ thống','Chuyển bước 2','Số lượng &gt; 10 nên cần Giám đốc Trung tâm']]);
+
+const chain=`<ul class="tl">
+${step('done','✓','Bước 1 · Cấp trên trực tiếp','Trần Bình · Trưởng BU Cloud Storage · đã duyệt 10:15')}
+${step('now','2','Bước 2 · Giám đốc Trung tâm','Lê Cường · đang chờ 2 giờ')}
+${step('','3','Bước 3 · Đơn vị cung cấp','Trưởng phòng Vận hành khai thác')}
+</ul>`;
+
+const SCREENS={
+/* ---------- auth ---------- */
+'login':{g:'Đăng nhập',n:'Đăng nhập',bare:1,
+ v:()=>auth(`<h1>GNOC</h1><p class="muted">Đăng nhập bằng tài khoản LDAP hoặc tài khoản nội bộ</p>
+ ${field('Tên đăng nhập',inp('','vd: an.nv'),1)}${field('Mật khẩu',inp('','','password'),1)}
+ <a class="btn p" href="#mfa-xac-thuc" ${full}>Đăng nhập</a>
+ <p class="small muted">Lỗi hiển thị chung: “Sai tên đăng nhập hoặc mật khẩu”.</p>
+ <p class="small">Rẽ nhánh demo: <a href="#doi-mat-khau"><u>bắt đổi mật khẩu</u></a> · <a href="#mfa-kich-hoat"><u>lần đầu bật MFA</u></a></p>`),
+ api:'<code>POST /api/v1/auth/login</code>. Response quyết định màn kế tiếp: <code>password_change_required</code>, <code>mfa_required_activate</code> hoặc <code>mfa_challenge_token</code>.',
+ ask:'Không có tự đăng ký: tài khoản đến từ LDAP hoặc do quản trị tạo. Đúng ý “registration auth” của bạn chưa?'},
+'doi-mat-khau':{g:'Đăng nhập',n:'Đổi mật khẩu lần đầu',bare:1,
+ v:()=>auth(`<h1>Đổi mật khẩu</h1><p class="muted">Tài khoản đang dùng mật khẩu tạm. Đổi xong mới đăng nhập được.</p>
+ ${field('Tên đăng nhập','<input value="an.nv" readonly>')}${field('Mật khẩu hiện tại',inp('','','password'),1)}
+ ${field('Mật khẩu mới',inp('','Ít nhất 8 ký tự, khác mật khẩu cũ','password'),1)}${field('Nhập lại mật khẩu mới',inp('','','password'),1)}
+ <a class="btn p" href="#login" ${full}>Đổi mật khẩu</a>`),
+ api:'<code>POST /api/v1/auth/password</code> (vừa thêm, đã chạy thử). Thành công thì quay lại đăng nhập.'},
+'mfa-kich-hoat':{g:'Đăng nhập',n:'Bật MFA',bare:1,
+ v:()=>auth(`<h1>Bật xác thực 2 bước</h1><p class="muted">Quét mã bằng Google hoặc Microsoft Authenticator, rồi nhập 6 số.</p>
+ <div class="qr" aria-label="mã QR minh hoạ"></div><p class="small muted" style="text-align:center">Không quét được? Khoá: <code>JBSW Y3DP EHPK 3PXP</code></p>
+ ${otp}<a class="btn p" href="#ma-du-phong" ${full}>Kích hoạt</a>`),
+ api:'QR dựng từ <code>mfa_otpauth_url</code>; <code>POST /api/v1/mfa/activate</code>. Challenge token sống 3 phút, hết hạn thì về đăng nhập.',
+ ask:'Backend chỉ trả QR ở lần thiết lập đầu. Đóng tab giữa chừng là mất QR. Đề xuất sửa backend: trả lại otpauth URL khi MFA chưa kích hoạt.'},
+'ma-du-phong':{g:'Đăng nhập',n:'Mã dự phòng',bare:1,
+ v:()=>auth(`<h1>Lưu mã dự phòng</h1><div class="alert warn">Mã chỉ hiện một lần. Dùng khi mất điện thoại.</div>
+ <div class="codes">${['7KQ2-M9XD','P4HN-22TR','W8ZC-5JLA','D3VF-K7QP','N6BM-9YHS','R2XT-4CGE'].map(c=>`<span>${c}</span>`).join('')}</div>
+ <div class="row f"><button class="btn">Sao chép</button><button class="btn">Tải .txt</button></div>
+ <label class="row" style="font-weight:400"><input type="checkbox" style="width:auto"> Tôi đã lưu mã</label>
+ <a class="btn p" href="#login" ${full}>Đăng nhập lại</a>`),
+ api:'<code>recovery_codes</code> từ <code>/mfa/activate</code>. Activate không trả token nên phải đăng nhập lại.'},
+'mfa-xac-thuc':{g:'Đăng nhập',n:'Nhập mã MFA',bare:1,
+ v:()=>auth(`<h1>Xác thực 2 bước</h1><p class="muted">Nhập mã 6 số trên ứng dụng xác thực.</p>${otp}
+ <a class="btn p" href="#cua-toi" ${full}>Xác nhận</a><p class="small" style="text-align:center"><a href="#mfa-khoi-phuc"><u>Dùng mã dự phòng</u></a></p>`),
+ api:'<code>POST /api/v1/mfa/verify</code> trả access và refresh token.'},
+'mfa-khoi-phuc':{g:'Đăng nhập',n:'Khôi phục MFA',bare:1,
+ v:()=>auth(`<h1>Dùng mã dự phòng</h1><div class="alert">Mã đúng sẽ gỡ MFA hiện tại. Lần đăng nhập sau phải bật lại.</div>
+ ${field('Mã dự phòng',inp('','XXXX-XXXX'),1)}<a class="btn p" href="#login" ${full}>Gỡ MFA và đăng nhập lại</a>`),
+ api:'<code>POST /api/v1/mfa/recovery</code> chỉ trả thông báo, không trả token.'},
+
+/* ---------- requester ---------- */
+'danh-muc':{g:'Yêu cầu của tôi',n:'Danh mục dịch vụ',
+ v:()=>head('Danh mục dịch vụ','Chọn dịch vụ cần yêu cầu')+
+ `<div class="f">${inp('','Tìm dịch vụ, vd: máy ảo, VPN, laptop…','search')}</div>
+ <div class="tabs"><span class="on">Tất cả</span><span>Hạ tầng</span><span>Công nghệ thông tin</span><span>Hành chính</span><span>Nhân sự</span></div>
+ <div class="grid g3">${[['Cấp máy ảo','Phòng Vận hành khai thác','2 ngày'],['Mở quyền VPN','Phòng An toàn thông tin','1 ngày'],['Cấp tên miền nội bộ','Phòng Vận hành khai thác','1 ngày'],['Cấp laptop','Phòng Hành chính','5 ngày'],['Văn phòng phẩm','Phòng Hành chính','3 ngày'],['Đề nghị tuyển dụng','Phòng Tổ chức nhân sự','15 ngày']]
+ .map(([n,u,s])=>`<a class="card" href="#tao"><h3>${n}</h3><div class="muted small">${u}</div><p class="small" style="margin:8px 0 0">Thời gian xử lý dự kiến: <b>${s}</b></p></a>`).join('')}</div>`,
+ api:'<code>GET /api/v1/catalog</code> (service-request, chưa code).',
+ ask:'Danh sách dịch vụ là ví dụ. Dịch vụ nào làm thí điểm (Q15)?'},
+'tao':{g:'Yêu cầu của tôi',n:'Tạo yêu cầu',
+ v:()=>head('Cấp máy ảo','Phòng Vận hành khai thác · form phiên bản 3')+
+ `<div class="grid g2"><div class="card">
+ ${field('Tiêu đề',inp('Cấp 12 máy ảo cho cụm kiểm thử tải'),1)}
+ <div class="cols">${field('Cấu hình',sel('8 vCPU · 16 GB · 200 GB SSD','4 vCPU · 8 GB · 100 GB SSD'),1)}${field('Số lượng',inp('12','','number'),1)}
+ ${field('Môi trường',sel('Kiểm thử','Sản xuất'),1)}${field('Cần trước ngày',inp('2027-01-15','','date'))}
+ ${field('Mức ưu tiên',sel('Bình thường','Khẩn'))}${field('Tệp đính kèm '+T('đợt 2'),'<input type="file" disabled>')}</div>
+ ${field('Lý do','<textarea>Dựng cụm kiểm thử tải cho dịch vụ lưu trữ đối tượng trước đợt mở bán.</textarea>',1)}
+ <div class="row between"><button class="btn">Lưu nháp</button><a class="btn p" href="#chi-tiet">Gửi phê duyệt</a></div></div>
+ <div class="card"><h2>Ai sẽ duyệt</h2><ul class="tl">
+ ${step('','1','Cấp trên trực tiếp','Trần Bình · Trưởng BU Cloud Storage')}
+ ${step('','2','Giám đốc Trung tâm','Lê Cường · thêm vì số lượng &gt; 10')}
+ ${step('','3','Đơn vị cung cấp','Phạm Dung · Trưởng phòng Vận hành khai thác')}</ul>
+ <p class="small muted">Tự cập nhật khi đổi dữ liệu form. Người duyệt chốt lúc đến từng bước.</p></div></div>`,
+ api:'<code>GET /service-types/:id</code>, <code>POST /requests</code>, <code>POST /requests/preview-approvers</code>, <code>POST /:id/submit</code>.'},
+'cua-toi':{g:'Yêu cầu của tôi',n:'Yêu cầu của tôi',b:3,
+ v:()=>head('Yêu cầu của tôi','Theo dõi trạng thái và bước đang chờ','<a class="btn p" href="#danh-muc">+ Tạo yêu cầu</a>')+
+ `<div class="card"><div class="tabs"><span class="on">Tất cả 7</span><span>Đang chờ 2</span><span>Cần tôi làm 2</span><span>Đã xong 3</span></div>
+ ${table(['Mã','Tiêu đề','Trạng thái','Đang ở','Ngày gửi'],[
+ ['<a href="#chi-tiet"><u>SR-2026-0142</u></a>','Cấp 12 máy ảo cho cụm kiểm thử tải',ST.pending,'Lê Cường · bước 2/3','31/12'],
+ ['SR-2026-0139','Mở VPN cho đối tác kiểm thử',ST.returned,'Bạn: bổ sung danh sách IP','30/12'],
+ ['SR-2026-0131','Cấp laptop cho nhân viên mới',ST.progress,'Phòng Hành chính','28/12'],
+ ['SR-2026-0120','Tên miền nội bộ cho dashboard',ST.resolved,'Bạn: xác nhận hoàn thành','24/12'],
+ ['SR-2026-0101','Văn phòng phẩm quý 4',ST.closed,'—','10/12'],
+ ['—','Đề nghị tuyển dụng kỹ sư',ST.draft,'Bạn','—']])}</div>`,
+ api:'<code>GET /api/v1/requests</code> lọc theo trạng thái, phân trang.'},
+'chi-tiet':{g:'Yêu cầu của tôi',n:'Chi tiết yêu cầu',
+ v:()=>head('SR-2026-0142 '+ST.pending,'Cấp 12 máy ảo cho cụm kiểm thử tải','<button class="btn danger">Huỷ yêu cầu</button>')+
+ `<div class="grid g2"><div class="grid" style="align-content:start"><div class="card"><h2>Thông tin</h2>${facts}</div>
+ <div class="card"><h2>Lịch sử</h2>${history}</div>
+ <div class="card"><h2>Trao đổi</h2><p><b>Trần Bình</b> <span class="muted small">10:14</span><br>Cụm này dùng bao lâu?</p><p><b>Nguyễn An</b> <span class="muted small">10:20</span><br>6 tuần, sau đó trả lại.</p>
+ <textarea placeholder="Viết bình luận…"></textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn">Gửi bình luận</button></div></div></div>
+ <div class="card" style="align-self:start"><h2>Tiến trình</h2>${chain}</div></div>`,
+ api:'<code>GET /requests/:id</code>, <code>POST /:id/cancel</code>. Bị trả lại thì có nút “Sửa và gửi lại” (vòng mới, giữ lịch sử). Trạng thái “Chờ xác nhận” có nút “Xác nhận” và “Chưa đạt”.',
+ ask:'Người yêu cầu có cần xác nhận hoàn thành, tự đóng sau 3 ngày (Q8)?'},
+
+/* ---------- approver ---------- */
+'cho-duyet':{g:'Phê duyệt',n:'Chờ tôi duyệt',b:4,
+ v:()=>head('Chờ tôi duyệt','4 yêu cầu đang đợi bạn')+
+ `<div class="card">${table(['Mã','Yêu cầu','Người gửi','Bước','Đã chờ',''],[
+ ['SR-2026-0142','<b>Cấp 12 máy ảo cho cụm kiểm thử tải</b><div class="small muted">Cấp máy ảo</div>','Nguyễn An<div class="small muted">BU Cloud Storage</div>','2/3','2 giờ','<a class="btn sm p" href="#duyet">Xem</a>'],
+ ['SR-2026-0141','<b>Mở VPN cho nhân viên mới</b><div class="small muted">Mở quyền VPN</div>','Hoàng Giang<div class="small muted">BU Cloud Compute</div>','1/2','5 giờ','<a class="btn sm p" href="#duyet">Xem</a>'],
+ ['SR-2026-0137','<b>Cấp laptop</b><div class="small muted">Cấp laptop</div>','Đỗ Hà<div class="small muted">BU Cloud Storage</div>','1/2','1 ngày '+T('sắp quá hạn','warn'),'<a class="btn sm p" href="#duyet">Xem</a>'],
+ ['SR-2026-0129','<b>Tăng dung lượng lưu trữ 20 TB</b><div class="small muted">Cấp máy ảo</div>','Vũ Khánh<div class="small muted">Phòng Sản phẩm</div>','2/3','2 ngày '+T('quá hạn','bad'),'<a class="btn sm p" href="#duyet">Xem</a>']])}</div>`,
+ api:'<code>GET /api/v1/approvals/pending</code>.',
+ ask:'Có cần duyệt hàng loạt không? Bản này không có: mỗi yêu cầu phải mở ra xem. Nhãn quá hạn thuộc đợt 2 (SLA).'},
+'duyet':{g:'Phê duyệt',n:'Duyệt yêu cầu',
+ v:()=>head('SR-2026-0142 '+ST.pending,'Nguyễn An gửi · bạn đang duyệt bước 2/3')+
+ `<div class="grid g2"><div class="grid" style="align-content:start"><div class="card"><h2>Thông tin</h2>${facts}</div><div class="card"><h2>Lịch sử</h2>${history}</div></div>
+ <div class="grid" style="align-content:start"><div class="card"><h2>Quyết định của bạn</h2>
+ ${field('Ý kiến','<textarea placeholder="Bắt buộc khi trả lại hoặc từ chối"></textarea>')}
+ <div class="row"><button class="btn ok">Duyệt</button><button class="btn">Trả lại</button><button class="btn danger">Từ chối</button></div>
+ <p class="small muted">Trả lại: người gửi sửa và gửi lại. Từ chối: kết thúc yêu cầu.</p></div>
+ <div class="card"><h2>Tiến trình</h2>${chain}</div></div></div>`,
+ api:'<code>POST /api/v1/approvals/:taskId/{approve,reject,return}</code>. Người khác đã xử lý trước thì báo và tải lại.'},
+
+/* ---------- fulfilment ---------- */
+'hang-doi':{g:'Xử lý',n:'Hàng đợi đơn vị',b:5,
+ v:()=>head('Hàng đợi · Phòng Vận hành khai thác','Yêu cầu đã duyệt xong, chờ xử lý')+
+ `<div class="card"><div class="tabs"><span class="on">Chưa nhận 3</span><span>Của tôi 2</span><span>Cả phòng</span><span>Đã xong</span></div>
+ ${table(['Mã','Yêu cầu','Người gửi','Ưu tiên','Duyệt xong',''],[
+ ['SR-2026-0135','Cấp 4 máy ảo môi trường sản xuất','Vũ Khánh',T('Khẩn','bad'),'31/12 08:10','<a class="btn sm p" href="#xu-ly">Nhận</a> <button class="btn sm">Phân công</button>'],
+ ['SR-2026-0133','Tên miền nội bộ cho hệ thống log','Hoàng Giang',T('Bình thường'),'30/12 16:40','<a class="btn sm p" href="#xu-ly">Nhận</a> <button class="btn sm">Phân công</button>'],
+ ['SR-2026-0128','Mở rộng ổ đĩa máy ảo báo cáo','Đỗ Hà',T('Bình thường'),'29/12 11:05','<a class="btn sm p" href="#xu-ly">Nhận</a> <button class="btn sm">Phân công</button>']])}</div>`,
+ api:'<code>GET /requests?queue=…</code>, <code>POST /:id/assign</code>.',
+ ask:'Ai được phân công cho người khác: chỉ trưởng phòng, hay mọi thành viên?'},
+'xu-ly':{g:'Xử lý',n:'Xử lý yêu cầu',
+ v:()=>head('SR-2026-0135 '+ST.progress,'Người xử lý: Nguyễn An')+
+ `<div class="grid g2"><div class="card"><h2>Thông tin</h2>${facts}</div>
+ <div class="card" style="align-self:start"><h2>Cập nhật</h2>${field('Ghi chú tiến độ','<textarea></textarea>')}${field('Kết quả bàn giao','<textarea placeholder="vd: danh sách IP, cách truy cập"></textarea>')}
+ <div class="row"><button class="btn">Lưu ghi chú</button><button class="btn p">Hoàn thành</button><button class="btn">Trả về hàng đợi</button></div></div></div>`,
+ api:'<code>POST /requests/:id/{start,resolve,close}</code>.'},
+
+/* ---------- admin ---------- */
+'ql-dich-vu':{g:'Quản trị',n:'Loại dịch vụ',
+ v:()=>head('Loại dịch vụ','Mỗi loại có đơn vị cung cấp, form và luồng duyệt riêng','<button class="btn p">+ Thêm loại</button>')+
+ `<div class="card">${table(['Tên','Nhóm','Đơn vị cung cấp','Form','Luồng','Trạng thái'],[
+ ['Cấp máy ảo','Hạ tầng','Phòng Vận hành khai thác','<a href="#bieu-mau"><u>v3</u></a>','<a href="#luong-duyet"><u>3 bước</u></a>',T('Đang mở','ok')],
+ ['Mở quyền VPN','CNTT','Phòng An toàn thông tin','v1','2 bước',T('Đang mở','ok')],
+ ['Cấp laptop','Hành chính','Phòng Hành chính','v2','2 bước',T('Đang mở','ok')],
+ ['Đề nghị tuyển dụng','Nhân sự','Phòng Tổ chức nhân sự','v1','3 bước',T('Nháp')]])}</div>`,
+ api:'<code>/api/v1/admin/{categories,service-types}</code>.',
+ ask:'Từng phòng tự quản loại của mình, hay một quản trị chung (Q7)?'},
+'bieu-mau':{g:'Quản trị',n:'Cấu hình form',
+ v:()=>head('Form · Cấp máy ảo','Phiên bản 4 (nháp) · v3 đang dùng','<button class="btn">Xem thử</button><button class="btn p">Phát hành v4</button>')+
+ `<div class="card"><h2>Trường dữ liệu</h2>
+ <div class="small muted" style="margin-bottom:8px">Kéo để đổi thứ tự. Tiêu đề và lý do luôn có sẵn.</div>
+ ${[['Cấu hình','Danh sách chọn',true],['Số lượng','Số nguyên',true],['Môi trường','Danh sách chọn',true],['Cần trước ngày','Ngày',false],['Mức ưu tiên','Danh sách chọn',false]]
+ .map(([n,t,r])=>`<div class="fieldrow"><span class="muted">⠿</span>${inp(n)}${sel(t,'Văn bản','Số nguyên','Ngày','Danh sách chọn','Chọn nhân viên','Có / Không')}<label class="row" style="margin:0;font-weight:400"><input type="checkbox" style="width:auto" ${r?'checked':''}> Bắt buộc</label><button class="btn sm danger">Xoá</button></div>`).join('')}
+ <button class="btn">+ Thêm trường</button></div>`,
+ api:'<code>/api/v1/admin/forms</code>. Phát hành tạo phiên bản mới; yêu cầu đang chạy giữ phiên bản cũ.'},
+'luong-duyet':{g:'Quản trị',n:'Luồng phê duyệt',
+ v:()=>head('Luồng duyệt · Cấp máy ảo','Phiên bản 2','<button class="btn">Chạy thử với 1 nhân viên</button><button class="btn p">Phát hành</button>')+
+ `<div class="tabs"><span class="on">Mặc định</span><span>Ghi đè: Trung tâm Kinh doanh</span><span>+ Ghi đè theo đơn vị</span></div>
+ <div class="grid g2"><div class="grid">
+ ${[[1,'Cấp trên trực tiếp','Cấp trên thứ N của người gửi','Bậc 0 (gần nhất)','Luôn chạy'],[2,'Giám đốc Trung tâm','Người đứng đầu đơn vị loại X','Loại: Trung tâm','Khi Số lượng &gt; 10'],[3,'Đơn vị cung cấp','Trưởng một đơn vị chỉ định','Phòng Vận hành khai thác','Luôn chạy']]
+ .map(([i,n,r,p,c])=>`<div class="card"><div class="row between"><h3>Bước ${i}</h3><button class="btn sm danger">Xoá bước</button></div>
+ <div class="cols" style="margin-top:10px">${field('Tên bước',inp(n))}${field('Người duyệt',sel(r,'Cấp trên thứ N của người gửi','Người đứng đầu đơn vị loại X','Trưởng một đơn vị chỉ định','Người cụ thể','Vai trò trong auth'))}
+ ${field('Tham số',inp(p))}${field('Khi nhiều người',sel('Một người duyệt là đủ','Tất cả phải duyệt'))}${field('Điều kiện chạy',inp(c))}${field('Hạn xử lý '+T('đợt 2'),inp('24 giờ'))}</div>
+ <button class="btn sm">+ Thêm quy tắc người duyệt</button></div>`).join('')}
+ <button class="btn">+ Thêm bước</button></div>
+ <div class="card" style="align-self:start"><h2>Người duyệt dự phòng</h2><p class="small muted">Dùng khi không tìm được cấp trên. Để trống thì yêu cầu bị kẹt và báo quản trị. Không bao giờ tự duyệt.</p>${inp('Lê Cường')}</div></div>`,
+ api:'<code>/api/v1/admin/workflows</code>, <code>GET /org-units</code>, <code>GET /employees</code>.'},
+'to-chuc':{g:'Quản trị',n:'Cơ cấu tổ chức',
+ v:()=>head('Cơ cấu tổ chức','Đồng bộ từ LDAP · lần cuối 31/12 06:00','<button class="btn">Đồng bộ ngay</button>')+
+ `<div class="alert warn"><b>2 đơn vị chưa có trưởng.</b> Yêu cầu từ các đơn vị này sẽ nhảy lên cấp trên.</div>
+ <div class="card"><ul class="tree">
+ <li><div><b>Công ty Viettel IDC</b><span>Giám đốc: Bùi Minh</span></div><ul>
+ <li><div><b>Trung tâm Dịch vụ Cloud Toàn cầu</b><span>Lê Cường</span></div><ul>
+ <li><div>BU Cloud Storage<span>Trần Bình</span></div></li>
+ <li><div>BU Cloud Compute<span>${T('Thiếu trưởng','bad')} <button class="btn sm">Gán tay</button></span></div></li></ul></li>
+ <li><div><b>Phòng Vận hành khai thác</b><span>Phạm Dung</span></div></li>
+ <li><div><b>Phòng An toàn thông tin</b><span>Ngô Phúc ${T('gán tay','info')} <button class="btn sm">Sửa</button></span></div></li>
+ <li><div><b>Phòng Hành chính</b><span>${T('Thiếu trưởng','bad')} <button class="btn sm">Gán tay</button></span></div></li>
+ </ul></li></ul></div>`,
+ api:'<code>GET /api/v1/org-units</code>; đồng bộ nằm ở <code>auth</code> (#4, #5).',
+ ask:'Cho gán tay trưởng đơn vị khi LDAP thiếu (Q18)? LDAP lưu cây và trưởng đơn vị ở đâu (Q16)?'},
+'ket':{g:'Quản trị',n:'Yêu cầu bị kẹt',b:1,
+ v:()=>head('Yêu cầu bị kẹt','Không tìm được người duyệt, hoặc người duyệt đã nghỉ việc')+
+ `<div class="card">${table(['Mã','Người gửi','Bước','Nguyên nhân','Xử lý'],[
+ ['SR-2026-0119','Bùi Minh','1','Người gửi ở cấp cao nhất, chưa có người dự phòng',`<div class="row">${inp('','Chọn người duyệt')}<button class="btn sm p">Chuyển</button></div>`]])}</div>`,
+ api:'Công cụ quản trị (#17). Mọi lần chuyển đều ghi lịch sử.'}
+};
+
+const badge=s=>s.b?`<b>${s.b}</b>`:'';
+function render(){
+  const id=SCREENS[location.hash.slice(1)]?location.hash.slice(1):'cua-toi';
+  const s=SCREENS[id];
+  const groups=[...new Set(Object.values(SCREENS).map(x=>x.g))];
+  document.getElementById('nav').innerHTML=`<div class="logo"><i>G</i> GNOC Service</div>`+groups.map(g=>
+    `<h4>${g}</h4>`+Object.entries(SCREENS).filter(([,x])=>x.g===g).map(([k,x])=>`<a href="#${k}" class="${k===id?'on':''}">${x.n}${badge(x)}</a>`).join('')).join('');
+  document.getElementById('main').innerHTML=s.v()+
+    `<div class="notes"><p><b>Ghi chú review</b><span class="muted">(không phải một phần giao diện)</span></p><p><b>API:</b>${s.api}</p>${s.ask?`<p><b>Cần bạn chốt:</b>${s.ask}</p>`:''}</div>`;
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',render);
+render();
+</script>
+</body>
+</html>

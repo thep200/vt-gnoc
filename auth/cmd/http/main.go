@@ -15,6 +15,7 @@ import (
 	"auth-svc/internal/directory"
 	"auth-svc/internal/directory/postgres"
 	"auth-svc/internal/mfa"
+	"auth-svc/internal/org"
 	"auth-svc/internal/token"
 	"auth-svc/internal/transport/http"
 	"auth-svc/pkg/app"
@@ -76,6 +77,7 @@ func main() {
 	dir := directory.NewService(
 		logger,
 		uuidGenerator,
+		userstore,
 		rolestore,
 		permissionStore,
 		departmentStore,
@@ -100,6 +102,7 @@ func main() {
 		mfaservice,
 		ulidGenerator,
 		cfg,
+		userstore,
 		ldapAuthenticator, dbAuthenticator,
 	)
 
@@ -108,7 +111,7 @@ func main() {
 	superAdminGuard := http.RequireSuperAdmin(authorityService)
 	directoryHandler := http.NewDirectoryHandler(dir, responder, superAdminGuard, http.RequireSelf(authorityService), authorizer, logger)
 	tokenAdminHandler := http.NewTokenAdminHandler(logger, tkmanager, tkstore, responder, superAdminGuard)
-	authHandler := http.NewAuthHandler(logger, authorityService, mfaservice, responder)
+	authHandler := http.NewAuthHandler(logger, authorityService, mfaservice, responder, dir)
 	mfaHandler := http.NewMFAHandler(cfg, logger, mfaservice, authorityService, tkmanager, responder)
 	adminFiles, err := fs.Sub(web.Admin, "admin")
 	if err != nil {
@@ -116,12 +119,15 @@ func main() {
 	}
 	adminHandler := http.NewAdminHandler(adminFiles)
 
+	orgHandler := http.NewOrgHandler(
+		org.NewService(cfg.LDAP.OrgSync, org.NewLDAPSource(cfg.LDAP), db, uuidGenerator, logger), responder, superAdminGuard)
+
 	// HTTP Server
 	server := http.NewServer(
 		mode,
 		cfg.HTTP.Port,
 		logger,
-		healthHandler, directoryHandler, tokenAdminHandler, authHandler, adminHandler, mfaHandler,
+		healthHandler, directoryHandler, orgHandler, tokenAdminHandler, authHandler, adminHandler, mfaHandler,
 	)
 
 	server.RegisterShutdownFunc(

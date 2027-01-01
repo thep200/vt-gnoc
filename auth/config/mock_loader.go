@@ -60,6 +60,13 @@ func (*MockLoader) Load(_ context.Context) (*Config, error) {
 			BindDN:       "cn=admin,dc=example,dc=com",
 			BindPassword: "admin",
 			UserFilter:   "(&(objectCategory=person)(objectClass=user)(sAMAccountName=%s))",
+
+			UsernameAttribute: "sAMAccountName",
+			OrgSync: OrgSync{
+				UnitFilter:     "(objectClass=organizationalUnit)",
+				TitleAttribute: "title",
+				MaxDropPercent: 20,
+			},
 		},
 
 		JWT: JWT{

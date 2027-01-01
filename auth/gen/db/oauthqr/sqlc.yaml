@@ -4,6 +4,7 @@ sql:
     queries:
       - "query_users.sql"
       - "query_departments.sql"
+      - "query_org.sql"
       - "query_roles.sql"
       - "query_permissions.sql"
       - "query_oauth2_tokens.sql"

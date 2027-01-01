@@ -89,6 +89,24 @@ type (
 		StartTLS           bool   `mapstructure:"start_tls"`
 		MaxIdleConns       int    `mapstructure:"max_idle_conns"`
 		TimeoutSeconds     int    `mapstructure:"timeout_seconds"`
+
+		UsernameAttribute string  `mapstructure:"username_attribute"`
+		OrgSync           OrgSync `mapstructure:"org_sync"`
+	}
+
+	// OrgSync describes how the organisation is laid out in LDAP and when to read it.
+	OrgSync struct {
+		// IntervalSeconds between scheduled runs; 0 leaves only manual runs.
+		IntervalSeconds int    `mapstructure:"interval_seconds"`
+		UnitFilter      string `mapstructure:"unit_filter"`
+		// IDAttribute survives renames and moves; the DN is used when an entry lacks it.
+		IDAttribute    string `mapstructure:"id_attribute"`
+		TitleAttribute string `mapstructure:"title_attribute"`
+		// LeaderUnitPrefixes name the OUs that only hold a unit's leaders and are merged into it.
+		LeaderUnitPrefixes []string `mapstructure:"leader_unit_prefixes"`
+		HeadTitlePrefixes  []string `mapstructure:"head_title_prefixes"`
+		// MaxDropPercent aborts a run that would switch off more units or users than this.
+		MaxDropPercent int `mapstructure:"max_drop_percent"`
 	}
 
 	JWT struct {
@@ -172,6 +190,18 @@ func (l *LDAP) Validate() error {
 	}
 	if !strings.Contains(l.UserFilter, "%s") {
 		errs = append(errs, "ldap.user_filter must contain exactly one %s placeholder")
+	}
+	if l.UsernameAttribute == "" {
+		errs = append(errs, "ldap.username_attribute is required")
+	}
+	if l.OrgSync.IntervalSeconds < 0 {
+		errs = append(errs, "ldap.org_sync.interval_seconds must not be negative")
+	}
+	if l.OrgSync.UnitFilter == "" || l.OrgSync.TitleAttribute == "" {
+		errs = append(errs, "ldap.org_sync.unit_filter and title_attribute are required")
+	}
+	if p := l.OrgSync.MaxDropPercent; p <= 0 || p > 100 {
+		errs = append(errs, "ldap.org_sync.max_drop_percent must be between 1 and 100")
 	}
 	if len(errs) > 0 {
 		return fmt.Errorf("LDAP config validation errors: %s", strings.Join(errs, "; "))

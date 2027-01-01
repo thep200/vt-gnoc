@@ -28,10 +28,18 @@ func (a *DBAuthenticator) Authenticate(ctx context.Context, username, password s
 		return nil, ErrInvalidCredential
 	}
 
+	if password == directory.DefaultPassword {
+		return nil, ErrInvalidCredential
+	}
+
 	// Get user by username
 	row, err := a.userRepo.GetByUsername(ctx, username)
 	if err != nil {
 		return nil, err
+	}
+
+	if row.Source == directory.UserSourceLDAP {
+		return nil, ErrInvalidCredential
 	}
 
 	// Compare password
@@ -48,5 +56,7 @@ func (a *DBAuthenticator) Authenticate(ctx context.Context, username, password s
 		ID:       row.ID,
 		Username: row.Username,
 		Email:    row.Email,
+
+		MustChangePassword: row.MustChangePass,
 	}, nil
 }

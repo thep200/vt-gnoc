@@ -28,8 +28,61 @@ message CheckPermissionResponse {
   bool has_permission = 1;
 }
 
+message OrgUnit {
+  string id = 1;
+  string parent_id = 2;
+  string name = 3;
+  // COMPANY, BOARD, DEPARTMENT, CENTER, BRANCH or TEAM.
+  string unit_type = 4;
+  string head_user_id = 5;
+  // "ldap", "manual" or empty when the unit has no head.
+  string head_source = 6;
+}
+message Employee {
+  string user_id = 1;
+  string username = 2;
+  string full_name = 3;
+  string email = 4;
+  string title = 5;
+  string unit_id = 6;
+}
+message Role {
+  string id = 1;
+  string name = 2;
+  repeated string user_ids = 3;
+}
+
+message GetOrgSnapshotRequest {}
+// Only active units, users and role members are listed.
+message GetOrgSnapshotResponse {
+  repeated OrgUnit units = 1;
+  repeated Employee employees = 2;
+  repeated Role roles = 3;
+}
+
+message SyncOrgRequest {}
+message SyncOrgResponse {
+  int32 units = 1;
+  int32 users = 2;
+  // Units nobody heads, neither in LDAP nor by hand.
+  int32 units_without_head = 3;
+}
+
+message SetUnitHeadRequest {
+  string unit_id = 1;
+  // Empty removes the manual head, so the LDAP one applies again.
+  string user_id = 2;
+  // Who made the change.
+  string actor_id = 3;
+}
+message SetUnitHeadResponse {}
+
 service AuthService {
   rpc VerifyToken(VerifyTokenRequest) returns (VerifyTokenResponse);
   rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
   rpc CheckPermission(CheckPermissionRequest) returns (CheckPermissionResponse);
+  rpc GetOrgSnapshot(GetOrgSnapshotRequest) returns (GetOrgSnapshotResponse);
+  // Reads LDAP now instead of waiting for the next scheduled run.
+  rpc SyncOrg(SyncOrgRequest) returns (SyncOrgResponse);
+  rpc SetUnitHead(SetUnitHeadRequest) returns (SetUnitHeadResponse);
 }

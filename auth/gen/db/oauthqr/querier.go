@@ -9,6 +9,8 @@ import (
 )
 
 type Querier interface {
+	ClearUserEmails(ctx context.Context, ids []string) error
+	CloseHead(ctx context.Context, arg CloseHeadParams) (int64, error)
 	CountDepartments(ctx context.Context, q_ *string) (int64, error)
 	CountPermissions(ctx context.Context, q_ *string) (int64, error)
 	CountPermissionsByIDs(ctx context.Context, ids []string) (int64, error)
@@ -17,6 +19,8 @@ type Querier interface {
 	CountTokens(ctx context.Context, arg CountTokensParams) (int64, error)
 	CountUsers(ctx context.Context, q_ *string) (int64, error)
 	CreateUserMFA(ctx context.Context, arg CreateUserMFAParams) (int64, error)
+	DeactivateUnits(ctx context.Context, ids []string) error
+	DeactivateUsers(ctx context.Context, ids []string) error
 	DeleteDepartment(ctx context.Context, id string) (int64, error)
 	DeleteDepartmentUsers(ctx context.Context, departmentID string) error
 	DeletePermission(ctx context.Context, id string) (int64, error)
@@ -38,9 +42,12 @@ type Querier interface {
 	GetUserDepartment(ctx context.Context, userID string) (Department, error)
 	GetUserMFA(ctx context.Context, userID string) (UserMfa, error)
 	InsertDepartment(ctx context.Context, arg InsertDepartmentParams) error
+	InsertHead(ctx context.Context, arg InsertHeadParams) error
 	InsertPermission(ctx context.Context, arg InsertPermissionParams) error
+	InsertPrimaryDepartment(ctx context.Context, arg InsertPrimaryDepartmentParams) error
 	InsertRole(ctx context.Context, arg InsertRoleParams) error
 	InsertRolePermissions(ctx context.Context, arg InsertRolePermissionsParams) error
+	InsertSyncRun(ctx context.Context, arg InsertSyncRunParams) error
 	InsertToken(ctx context.Context, arg InsertTokenParams) (int64, error)
 	InsertUser(ctx context.Context, arg InsertUserParams) error
 	InsertUserDepartment(ctx context.Context, arg InsertUserDepartmentParams) error
@@ -48,9 +55,13 @@ type Querier interface {
 	ListAllActiveUserRoles(ctx context.Context) ([]UserRole, error)
 	ListAllRolePermissions(ctx context.Context) ([]ListAllRolePermissionsRow, error)
 	ListDepartments(ctx context.Context, arg ListDepartmentsParams) ([]Department, error)
+	ListOpenLDAPHeads(ctx context.Context) ([]ListOpenLDAPHeadsRow, error)
+	ListOrgMembers(ctx context.Context) ([]ListOrgMembersRow, error)
+	ListOrgUnits(ctx context.Context) ([]ListOrgUnitsRow, error)
 	ListPermissionCodesByUser(ctx context.Context, userID string) ([]string, error)
 	ListPermissions(ctx context.Context, arg ListPermissionsParams) ([]Permission, error)
 	ListPermissionsByRole(ctx context.Context, roleID string) ([]Permission, error)
+	ListRoleMembers(ctx context.Context) ([]ListRoleMembersRow, error)
 	ListRoles(ctx context.Context, arg ListRolesParams) ([]Role, error)
 	ListRolesByUser(ctx context.Context, userID string) ([]Role, error)
 	ListTokens(ctx context.Context, arg ListTokensParams) ([]ListTokensRow, error)
@@ -58,15 +69,20 @@ type Querier interface {
 	ListUserIDsByPermission(ctx context.Context, permissionID string) ([]string, error)
 	ListUserIDsByRole(ctx context.Context, roleID string) ([]string, error)
 	ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error)
+	LockOrg(ctx context.Context) error
 	MarkRefreshTokenUsed(ctx context.Context, refreshTokenID string) (int64, error)
+	MarkUserAsLDAP(ctx context.Context, arg MarkUserAsLDAPParams) (int64, error)
 	RemoveRolePermissions(ctx context.Context, arg RemoveRolePermissionsParams) error
 	RevokeToken(ctx context.Context, id string) (int64, error)
+	SetUnitParent(ctx context.Context, arg SetUnitParentParams) (int64, error)
 	UpdateDepartment(ctx context.Context, arg UpdateDepartmentParams) (int64, error)
 	UpdatePermission(ctx context.Context, arg UpdatePermissionParams) (int64, error)
 	UpdateRecoveryCodes(ctx context.Context, arg UpdateRecoveryCodesParams) (int64, error)
 	UpdateRole(ctx context.Context, arg UpdateRoleParams) (int64, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (int64, error)
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) (int64, error)
+	UpsertLDAPUnit(ctx context.Context, arg UpsertLDAPUnitParams) error
+	UpsertLDAPUser(ctx context.Context, arg UpsertLDAPUserParams) error
 }
 
 var _ Querier = (*Queries)(nil)

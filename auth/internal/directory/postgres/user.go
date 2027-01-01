@@ -37,6 +37,7 @@ func (r *UserDatabase) Create(ctx context.Context, in directory.CreateUserParams
 			Password:       in.Password,
 			Status:         in.Status,
 			MustChangePass: &mustChangePass,
+			Source:         in.Source,
 		}); err != nil {
 			return err
 		}
@@ -125,6 +126,7 @@ func (r *UserDatabase) List(ctx context.Context, params directory.ListParams) ([
 			MustChangePass: u.MustChangePass,
 			CreatedAt:      u.CreatedAt,
 			UpdatedAt:      u.UpdatedAt,
+			Source:         u.Source,
 		})
 		user.IsSuperAdmin = u.IsSuperAdmin
 		return user
@@ -153,6 +155,17 @@ func (r *UserDatabase) UpdatePassword(ctx context.Context, id, passwordHash stri
 	}))
 	if err != nil && !errors.Is(err, directory.ErrNotFound) {
 		r.logger.Error(ctx, "failed to update user password", "id", id, "error", err)
+	}
+	return err
+}
+
+func (r *UserDatabase) MarkAsLDAP(ctx context.Context, id, passwordHash string) error {
+	err := affected(r.db.Querier().MarkUserAsLDAP(ctx, oauthqr.MarkUserAsLDAPParams{
+		ID:       id,
+		Password: passwordHash,
+	}))
+	if err != nil && !errors.Is(err, directory.ErrNotFound) {
+		r.logger.Error(ctx, "failed to mark user as ldap", "id", id, "error", err)
 	}
 	return err
 }

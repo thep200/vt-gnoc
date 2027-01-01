@@ -22,4 +22,8 @@ type Grant struct {
 	MFARequiredActivate bool      `json:"mfa_required_activate,omitempty"`
 	MFAOtpauthURL       string    `json:"mfa_otpauth_url,omitempty"`
 	MFAChallengeToken   string    `json:"mfa_challenge_token,omitempty"`
+
+	// PasswordChangeRequired is returned alone: no token is issued until the
+	// password has been replaced.
+	PasswordChangeRequired bool `json:"password_change_required,omitempty"`
 }

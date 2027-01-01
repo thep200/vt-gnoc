@@ -46,7 +46,7 @@ func (q *Queries) DeleteDepartmentUsers(ctx context.Context, departmentID string
 }
 
 const getDepartmentByID = `-- name: GetDepartmentByID :one
-SELECT id, name, description, created_at FROM departments
+SELECT id, name, description, created_at, parent_id, unit_type, external_id, source, is_active FROM departments
 WHERE id = $1
 `
 
@@ -58,6 +58,11 @@ func (q *Queries) GetDepartmentByID(ctx context.Context, id string) (Department,
 		&i.Name,
 		&i.Description,
 		&i.CreatedAt,
+		&i.ParentID,
+		&i.UnitType,
+		&i.ExternalID,
+		&i.Source,
+		&i.IsActive,
 	)
 	return i, err
 }
@@ -79,7 +84,7 @@ func (q *Queries) InsertDepartment(ctx context.Context, arg InsertDepartmentPara
 }
 
 const listDepartments = `-- name: ListDepartments :many
-SELECT id, name, description, created_at FROM departments
+SELECT id, name, description, created_at, parent_id, unit_type, external_id, source, is_active FROM departments
 WHERE $1::text IS NULL
     OR name ILIKE '%' || $1::text || '%'
 ORDER BY name
@@ -106,6 +111,11 @@ func (q *Queries) ListDepartments(ctx context.Context, arg ListDepartmentsParams
 			&i.Name,
 			&i.Description,
 			&i.CreatedAt,
+			&i.ParentID,
+			&i.UnitType,
+			&i.ExternalID,
+			&i.Source,
+			&i.IsActive,
 		); err != nil {
 			return nil, err
 		}

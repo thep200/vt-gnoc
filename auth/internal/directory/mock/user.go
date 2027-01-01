@@ -14,6 +14,7 @@ type User struct {
 	UpdateFunc              func(ctx context.Context, in directory.UpdateUserParams) error
 	UpdatePasswordFunc      func(ctx context.Context, id, passwordHash string, mustChangePass bool) error
 	DeleteFunc              func(ctx context.Context, id string) error
+	MarkAsLDAPFunc          func(ctx context.Context, id, passwordHash string) error
 	SetDepartmentFunc       func(ctx context.Context, userID, departmentID string) error
 	SetRolesFunc            func(ctx context.Context, userID string, roleIDs []string) error
 	ListPermissionCodesFunc func(ctx context.Context, userID string) ([]string, error)
@@ -60,6 +61,13 @@ func (m *User) Update(ctx context.Context, in directory.UpdateUserParams) error 
 func (m *User) UpdatePassword(ctx context.Context, id, passwordHash string, mustChangePass bool) error {
 	if m.UpdatePasswordFunc != nil {
 		return m.UpdatePasswordFunc(ctx, id, passwordHash, mustChangePass)
+	}
+	return nil
+}
+
+func (m *User) MarkAsLDAP(ctx context.Context, id, passwordHash string) error {
+	if m.MarkAsLDAPFunc != nil {
+		return m.MarkAsLDAPFunc(ctx, id, passwordHash)
 	}
 	return nil
 }

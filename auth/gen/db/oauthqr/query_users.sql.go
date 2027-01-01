@@ -59,7 +59,7 @@ func (q *Queries) DeleteUserRoles(ctx context.Context, userID string) error {
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, username, full_name, password, status, must_change_pass, created_at, updated_at FROM users
+SELECT id, email, username, full_name, password, status, must_change_pass, created_at, updated_at, source, disabled_by_sync FROM users
 WHERE id = $1
 `
 
@@ -76,12 +76,14 @@ func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
 		&i.MustChangePass,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Source,
+		&i.DisabledBySync,
 	)
 	return i, err
 }
 
 const getUserByUsername = `-- name: GetUserByUsername :one
-SELECT id, email, username, full_name, password, status, must_change_pass, created_at, updated_at FROM users
+SELECT id, email, username, full_name, password, status, must_change_pass, created_at, updated_at, source, disabled_by_sync FROM users
 WHERE username = $1
 `
 
@@ -98,16 +100,18 @@ func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User,
 		&i.MustChangePass,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Source,
+		&i.DisabledBySync,
 	)
 	return i, err
 }
 
 const getUserDepartment = `-- name: GetUserDepartment :one
-SELECT d.id, d.name, d.description, d.created_at
+SELECT d.id, d.name, d.description, d.created_at, d.parent_id, d.unit_type, d.external_id, d.source, d.is_active
 FROM user_departments ud
 JOIN departments d ON d.id = ud.department_id
 WHERE ud.user_id = $1
-ORDER BY d.id
+ORDER BY ud.is_primary DESC, d.id
 LIMIT 1
 `
 
@@ -119,6 +123,11 @@ func (q *Queries) GetUserDepartment(ctx context.Context, userID string) (Departm
 		&i.Name,
 		&i.Description,
 		&i.CreatedAt,
+		&i.ParentID,
+		&i.UnitType,
+		&i.ExternalID,
+		&i.Source,
+		&i.IsActive,
 	)
 	return i, err
 }
@@ -131,9 +140,10 @@ INSERT INTO users (
     full_name,
     password,
     status,
-    must_change_pass
+    must_change_pass,
+    source
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7
+    $1, $2, $3, $4, $5, $6, $7, $8
 )
 `
 
@@ -145,6 +155,7 @@ type InsertUserParams struct {
 	Password       string  `json:"password"`
 	Status         string  `json:"status"`
 	MustChangePass *bool   `json:"must_change_pass"`
+	Source         string  `json:"source"`
 }
 
 func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
@@ -156,6 +167,7 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
 		arg.Password,
 		arg.Status,
 		arg.MustChangePass,
+		arg.Source,
 	)
 	return err
 }
@@ -256,7 +268,7 @@ func (q *Queries) ListRolesByUser(ctx context.Context, userID string) ([]Role, e
 
 const listUsers = `-- name: ListUsers :many
 SELECT
-    u.id, u.email, u.username, u.full_name, u.password, u.status, u.must_change_pass, u.created_at, u.updated_at,
+    u.id, u.email, u.username, u.full_name, u.password, u.status, u.must_change_pass, u.created_at, u.updated_at, u.source, u.disabled_by_sync,
     EXISTS (
         SELECT 1 FROM user_roles ur
         WHERE ur.user_id = u.id AND ur.role_id = 'super_admin'
@@ -286,6 +298,8 @@ type ListUsersRow struct {
 	MustChangePass *bool      `json:"must_change_pass"`
 	CreatedAt      *time.Time `json:"created_at"`
 	UpdatedAt      *time.Time `json:"updated_at"`
+	Source         string     `json:"source"`
+	DisabledBySync bool       `json:"disabled_by_sync"`
 	IsSuperAdmin   bool       `json:"is_super_admin"`
 }
 
@@ -308,6 +322,8 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUse
 			&i.MustChangePass,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Source,
+			&i.DisabledBySync,
 			&i.IsSuperAdmin,
 		); err != nil {
 			return nil, err
@@ -320,12 +336,36 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUse
 	return items, nil
 }
 
+const markUserAsLDAP = `-- name: MarkUserAsLDAP :execrows
+UPDATE users
+SET
+    source           = 'ldap',
+    password         = $2,
+    must_change_pass = FALSE,
+    updated_at       = CURRENT_TIMESTAMP
+WHERE id = $1
+`
+
+type MarkUserAsLDAPParams struct {
+	ID       string `json:"id"`
+	Password string `json:"password"`
+}
+
+func (q *Queries) MarkUserAsLDAP(ctx context.Context, arg MarkUserAsLDAPParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markUserAsLDAP, arg.ID, arg.Password)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateUser = `-- name: UpdateUser :execrows
 UPDATE users
 SET
     email      = COALESCE($1, email),
     full_name  = COALESCE($2, full_name),
     status     = COALESCE($3, status),
+    disabled_by_sync = disabled_by_sync AND $3::text IS NULL,
     updated_at = CURRENT_TIMESTAMP
 WHERE id = $4
 `

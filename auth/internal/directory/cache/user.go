@@ -89,6 +89,14 @@ func (r *UserCacheRepository) UpdatePassword(ctx context.Context, id, passwordHa
 	return nil
 }
 
+func (r *UserCacheRepository) MarkAsLDAP(ctx context.Context, id, passwordHash string) error {
+	if err := r.UserDatabase.MarkAsLDAP(ctx, id, passwordHash); err != nil {
+		return err
+	}
+	r.Invalidate(ctx, id)
+	return nil
+}
+
 func (r *UserCacheRepository) Delete(ctx context.Context, id string) error {
 	if err := r.UserDatabase.Delete(ctx, id); err != nil {
 		return err
